@@ -1,894 +1,354 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Конструктор Превью PRO</title>
-    <style>
-        :root {
-            --bg-dark: #0f0f12;
-            --bg-panel: #1a1a24;
-            --accent: #3b82f6;
-            --accent-green: #2ed573;
-            --text-main: #ffffff;
-            --border: #2d2d3d;
-        }
-
-        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Roboto, sans-serif; }
-        body { background-color: var(--bg-dark); color: var(--text-main); display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
-
-        .top-bar {
-            height: 50px;
-            background-color: var(--bg-panel);
-            border-bottom: 1px solid var(--border);
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            padding: 0 20px;
-            z-index: 20;
-        }
-        .history-controls { display: flex; gap: 8px; align-items: center; }
-        .btn-history { background: #2a2a3a; border: 1px solid var(--border); color: #fff; padding: 6px 14px; border-radius: 6px; cursor: pointer; font-size: 0.8rem; font-weight: 500; transition: 0.2s; }
-        .btn-history:hover:not(:disabled) { background: #35354a; border-color: var(--accent); }
-        .btn-history:disabled { opacity: 0.25; cursor: not-allowed; }
-        
-        /* Стили для строки имени проекта и кнопок */
-        .project-name-input { background: #0f0f12; border: 1px solid var(--border); color: #fff; padding: 6px 12px; border-radius: 6px; font-size: 0.85rem; outline: none; width: 180px; font-weight: 600; transition: 0.2s; }
-        .project-name-input:focus { border-color: var(--accent); }
-        .btn-io { background: #23283d; border: 1px solid #3b82f6; color: #60a5fa; padding: 6px 14px; border-radius: 6px; cursor: pointer; font-size: 0.8rem; font-weight: 600; transition: 0.2s; }
-        .btn-io:hover { background: #2563eb; color: #fff; }
-
-        .theme-picker-wrapper { display: flex; align-items: center; gap: 10px; font-size: 0.85rem; color: #a1a1aa; }
-        .theme-picker-wrapper input[type="color"] { width: 28px; height: 28px; border: 2px solid #fff; border-radius: 50%; cursor: pointer; background: transparent; overflow: hidden; }
-
-        .main-container { display: flex; flex: 1; height: calc(100vh - 50px); overflow: hidden; width: 100%; }
-
-        .workspace { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; background: radial-gradient(circle, #1e1e2f 0%, #09090e 100%); position: relative; padding: 10px; overflow: auto; }
-        .canvas-container { display: flex; justify-content: center; align-items: center; width: 853px; height: 480px; position: relative; }
-        
-        .canvas { 
-            width: 853px; 
-            height: 480px; 
-            background: #111; 
-            position: relative; 
-            box-shadow: 0 30px 70px rgba(0,0,0,0.8); 
-            overflow: hidden; 
-            border: 1px solid #333; 
-        }
-
-        .sidebar { 
-            width: 380px; 
-            background-color: var(--bg-panel); 
-            display: flex; 
-            flex-direction: column; 
-            overflow-y: auto;
-            height: 100%;
-            z-index: 10;
-            border-left: 1px solid var(--border);
-        }
-
-        .panel-section { padding: 15px; border-bottom: 1px solid var(--border); }
-        .panel-section h3 { font-size: 0.85rem; margin-bottom: 12px; color: #a1a1aa; text-transform: uppercase; letter-spacing: 1px; }
-
-        .btn-group { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
-        .btn { background: #2a2a3a; border: 1px solid var(--border); color: #fff; padding: 10px; border-radius: 6px; cursor: pointer; font-weight: 500; transition: 0.2s; font-size: 0.85rem; text-align: center; display: flex; align-items: center; justify-content: center; text-decoration: none; }
-        .btn:hover { background: #35354a; }
-        .btn.primary { background: var(--accent); border: none; }
-        .btn.primary:hover { filter: brightness(1.2); }
-        
-        .btn.minecraft { background: #388e3c; border: none; color: #fff; }
-        .btn.textcraft { background: #7b1fa2; border: none; color: #fff; }
-        .btn.ai-remove { background: #d32f2f; border: none; color: #fff; }
-
-        .file-input-wrapper { position: relative; overflow: hidden; display: inline-block; width: 100%; }
-        .file-input-wrapper input[type="file"] { position: absolute; left: 0; top: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; }
-
-        .control-group { margin-bottom: 12px; }
-        .control-group label { display: flex; justify-content: space-between; font-size: 0.8rem; margin-bottom: 4px; color: #d4d4d8; }
-        .control-group label span { color: var(--accent); font-weight: bold; }
-        .control-group input[type="range"] { width: 100%; accent-color: var(--accent); background: #2a2a3a; height: 6px; border-radius: 3px; outline: none; }
-        .control-group input[type="color"] { width: 100%; height: 35px; border: none; border-radius: 6px; cursor: pointer; background: transparent; }
-        .control-group input[type="text"], .control-group select { width: 100%; padding: 8px; background: #0f0f12; border: 1px solid var(--border); color: #fff; border-radius: 6px; font-size: 0.9rem; outline: none; }
-
-        .layers-list { display: flex; flex-direction: column; gap: 6px; max-height: 150px; overflow-y: auto; background: #111118; padding: 8px; border-radius: 6px; border: 1px solid var(--border); }
-        .layer-item { display: flex; align-items: center; justify-content: space-between; background: #22222e; padding: 6px 10px; border-radius: 4px; border: 1px solid transparent; font-size: 0.85rem; gap: 5px; }
-        .layer-item.active { border-color: var(--accent); background: #28283a; }
-        .layer-item .layer-info { flex: 1; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-        .layer-btn { background: none; border: none; cursor: pointer; font-size: 0.85rem; padding: 2px 4px; border-radius: 3px; transition: 0.1s; }
-        .layer-btn:hover { background: #35354a; }
-
-        .draggable { position: absolute; cursor: move; user-select: none; border: 1px dashed transparent; display: inline-block; touch-action: none; transform-origin: center center; }
-        .draggable.active:not(.locked) { border: 1px dashed var(--accent); z-index: 999 !important; }
-        .draggable.is-bg-layer { width: 100% !important; height: 100% !important; left: 0 !important; top: 0 !important; transform: none !important; }
-        .draggable.hidden-layer { display: none !important; }
-        .draggable.locked { cursor: default !important; }
-
-        .resize-handle { display: none; position: absolute; background-color: #fff; border: 2px solid var(--accent); z-index: 100; }
-        .draggable.active:not(.locked) .resize-handle { display: block; }
-        
-        .handle-width { right: -5px; top: calc(50% - 5px); width: 10px; height: 10px; cursor: e-resize; }
-        .handle-height { bottom: -5px; left: calc(50% - 5px); width: 10px; height: 10px; cursor: s-resize; }
-        .handle-both { right: -5px; bottom: -5px; width: 12px; height: 12px; background-color: var(--accent); border: 2px solid #fff; cursor: se-resize; }
-        
-        .handle-rot { 
-            display: none; position: absolute; top: -25px; left: calc(50% - 6px); 
-            width: 12px; height: 12px; background-color: #fff; border: 2px solid var(--accent); 
-            border-radius: 50%; cursor: grab; z-index: 100; 
-        }
-        .handle-rot::after { content: ''; position: absolute; bottom: -12px; left: calc(50% - 1px); width: 2px; height: 12px; background: var(--accent); }
-        .draggable.active:not(.locked) .handle-rot { display: block; }
-
-        .object-content-box { width: 100%; height: 100%; position: relative; }
-        .object-text { font-size: 60px; font-weight: 900; color: #ffffff; font-family: 'Impact', sans-serif; text-transform: uppercase; line-height: 1; white-space: nowrap; width: 100%; height: 100%; display: block; transform-origin: left top; pointer-events: none; }
-        .object-img { display: block; width: 100%; height: 100%; pointer-events: none; object-fit: fill; }
-        .bg-inside-layer { width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; }
-    </style>
-    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@900&family=Rubik+One&display=swap" rel="stylesheet">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Preview.Studio — генератор превью 1920×1080</title>
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
 
-    <div class="top-bar">
-        <div class="history-controls">
-            <button class="btn-history" id="btnUndo" onclick="undo()">↩️ Назад</button>
-            <button class="btn-history" id="btnRedo" onclick="redo()">🔄 Вперёд</button>
-            
-            <div style="width: 1px; height: 20px; background: var(--border); margin: 0 4px;"></div>
-            
-            <!-- СТРОКА С ИМЕНЕМ ПРОЕКТА -->
-            <input type="text" id="projectNameInput" class="project-name-input" value="youtube_perfect_project" placeholder="Имя проекта">
-            
-            <button class="btn-io" onclick="exportProjectJSON()">💾 Сохранить проект</button>
-            <div class="file-input-wrapper" style="width: auto;">
-                <button class="btn-io">📂 Открыть проект</button>
-                <input type="file" accept=".json" onchange="importProjectJSON(this)">
-            </div>
+<div id="app">
 
-            <button class="btn-history" style="margin-left: 10px; border-color: #ff4757; color: #ff4757;" onclick="resetProject()">🗑️ Сбросить всё</button>
-        </div>
-        
-        <div class="theme-picker-wrapper">
-            <span>Цвет темы:</span>
-            <input type="color" id="themeColorPicker" value="#3b82f6" onchange="changeAppTheme(this.value)">
-        </div>
+  <!-- ═══════ HEADER ═══════ -->
+  <header>
+    <div class="logo">
+      <span class="logo-mark">◆</span>
+      <span class="logo-text">PREVIEW<span class="accent">.STUDIO</span></span>
     </div>
 
-    <div class="main-container">
-        <div class="workspace" id="workspace">
-            <div class="canvas-container" id="canvasScaleContainer">
-                <div class="canvas" id="canvas"></div>
-            </div>
-        </div>
+    <div class="header-group">
+      <label class="btn" title="Загрузить папку">
+        <span class="ico">📁</span><span>Папка</span>
+        <input type="file" id="folderInput" webkitdirectory directory multiple accept="image/*" hidden>
+      </label>
 
-        <div class="sidebar" id="sidebar">
-            <div class="panel-section">
-                <h3>1. Добавить элементы</h3>
-                <div class="btn-group">
-                    <button class="btn" onclick="addNewObject('text')">➕ Текст</button>
-                    <div class="file-input-wrapper">
-                        <button class="btn" style="width:100%">🖼️ Картинка</button>
-                        <input type="file" accept="image/*" onchange="uploadImageLayer(this, false)">
-                    </div>
-                </div>
-                <div class="btn-group">
-                    <div class="file-input-wrapper">
-                        <button class="btn" style="width:100%; background:#222;">🖼️ Задний Фон</button>
-                        <input type="file" accept="image/*" onchange="uploadImageLayer(this, true)">
-                    </div>
-                </div>
-                <div class="btn-group">
-                    <a href="https://mcskins.top/avatar-maker" target="_blank" class="btn minecraft">🎮 Аватар Minecraft</a>
-                    <a href="https://textcraft.net/" target="_blank" class="btn textcraft">🔮 Интересный text</a>
-                </div>
-            </div>
+      <label class="btn" title="Загрузить файлы">
+        <span class="ico">🖼</span><span>Файлы</span>
+        <input type="file" id="filesInput" multiple accept="image/*" hidden>
+      </label>
 
-            <div class="panel-section">
-                <h3>🗂️ Слои</h3>
-                <div class="layers-list" id="layersListContainer"></div>
-            </div>
+      <button id="addTextBtn" class="btn" title="Добавить текст">
+        <span class="ico">T</span><span>Текст</span>
+      </button>
 
-            <div class="panel-section" id="inspector" style="opacity: 0.4; pointer-events: none;">
-                <h3>3. Настройки выбранного слоя</h3>
+      <label class="btn" title="Установить фоновое изображение">
+        <span class="ico">🌄</span><span>Фон</span>
+        <input type="file" id="bgImageInput" accept="image/*" hidden>
+      </label>
 
-                <div class="control-group">
-                    <label>Название слоя в списке</label>
-                    <input type="text" id="layerCustomName" oninput="updateLayerName(this.value)">
-                </div>
-
-                <div class="control-group" id="layerOrderControls">
-                    <label>Порядок отображения</label>
-                    <div class="btn-group">
-                        <button class="btn" onclick="moveLayerZIndex('up')">🔼 Поднять выше</button>
-                        <button class="btn" onclick="moveLayerZIndex('down')">🔽 Опустить ниже</button>
-                    </div>
-                </div>
-
-                <div class="control-group" style="margin-bottom: 15px;" id="aiRemoverBtnBox">
-                    <a href="https://photiu.ai/ru" target="_blank" class="btn ai-remove">✂️ Удалить фон у объекта (ИИ)</a>
-                </div>
-
-                <div class="control-group" id="menuRotationControl">
-                    <label>Поворот объекта (Ротация): <span id="menuRotateVal">0°</span></label>
-                    <input type="range" id="filterRotate" min="-180" max="180" value="0" step="1" oninput="updateRotationValue(this.value)">
-                </div>
-
-                <div id="textEditGroup" style="display: none;">
-                    <div class="control-group">
-                        <label>Текст на холсте</label>
-                        <input type="text" id="objTextVal" oninput="updateTextProp('text', this.value)">
-                    </div>
-                    <div class="control-group">
-                        <label>Шрифт</label>
-                        <select id="objTextFont" onchange="updateTextProp('font', this.value)">
-                            <option value="'Impact', sans-serif">Impact</option>
-                            <option value="'Montserrat', sans-serif">Montserrat 900</option>
-                            <option value="'Rubik One', sans-serif">Rubik One</option>
-                        </select>
-                    </div>
-                    <div class="control-group">
-                        <label>Цвет текста</label>
-                        <input type="color" id="objTextColor" onchange="updateTextProp('color', this.value)">
-                    </div>
-                </div>
-
-                <h3 style="color: #2ed573; font-size:0.8rem; margin-top:15px; border-top: 1px solid #2d2d3d; padding-top: 10px;">🎨 Цветокоррекция</h3>
-                <div class="control-group">
-                    <label>Яркость: <span id="brightVal">100%</span></label>
-                    <input type="range" id="filterBright" min="30" max="200" value="100" oninput="updateFilterProp('bright', this.value)">
-                </div>
-                <div class="control-group">
-                    <label>Контраст: <span id="contrastVal">100%</span></label>
-                    <input type="range" id="filterContrast" min="30" max="200" value="100" oninput="updateFilterProp('contrast', this.value)">
-                </div>
-                <div class="control-group">
-                    <label>Насыщенность: <span id="saturateVal">100%</span></label>
-                    <input type="range" id="filterSaturate" min="0" max="250" value="100" oninput="updateFilterProp('saturate', this.value)">
-                </div>
-
-                <div id="effectsBlock" style="display: block;">
-                    <h3 style="color: #ff9f43; font-size:0.8rem; margin-top:15px; border-top: 1px solid #2d2d3d; padding-top: 10px;">✨ Настройки Свечения</h3>
-                    <div class="control-group">
-                        <label>Цвет свечения</label>
-                        <input type="color" id="glowColor" value="#ff0000" onchange="updateFilterProp('glowColor', this.value)">
-                    </div>
-                    <div class="control-group">
-                        <label>Размер свечения: <span id="glowBlurVal">0px</span></label>
-                        <input type="range" id="glowBlur" min="0" max="80" value="0" oninput="updateFilterProp('glowBlur', this.value)">
-                    </div>
-
-                    <h3 style="color: #a1a1aa; font-size:0.8rem; margin-top:15px; border-top: 1px solid #2d2d3d; padding-top: 10px;">👥 Настройки Тени</h3>
-                    <div class="control-group">
-                        <label>Цвет тени</label>
-                        <input type="color" id="shadowColor" value="#000000" onchange="updateFilterProp('shadowColor', this.value)">
-                    </div>
-                    <div class="control-group">
-                        <label>Размытие тени: <span id="shadowBlurVal">0px</span></label>
-                        <input type="range" id="shadowBlur" min="0" max="50" value="0" oninput="updateFilterProp('shadowBlur', this.value)">
-                    </div>
-                    <div class="control-group">
-                        <label>Смещение X: <span id="shadowXVal">0px</span></label>
-                        <input type="range" id="shadowOffsetX" min="-40" max="40" value="0" oninput="updateFilterProp('shadowOffsetX', this.value)">
-                    </div>
-                    <div class="control-group">
-                        <label>Смещение Y: <span id="shadowYVal">0px</span></label>
-                        <input type="range" id="shadowOffsetY" min="-40" max="40" value="0" oninput="updateFilterProp('shadowOffsetY', this.value)">
-                    </div>
-                </div>
-            </div>
-
-            <div class="panel-section" style="margin-top: auto;">
-                <button class="btn primary" style="width:100%; font-size:1rem; padding:12px; background: var(--accent-green);" onclick="renderAndDownload()">💾 СКАЧАТЬ В HD РАЗРЕШЕНИИ (1280x720)</button>
-            </div>
-        </div>
+      <button id="removeBgBtn" class="btn" title="Убрать фон" style="display:none">
+        <span class="ico">✕</span><span>Убрать фон</span>
+      </button>
     </div>
 
-    <script>
-        let objects = []; 
-        let activeId = null;
-        let objectCounter = 0;
-        let scaleCoeff = 1;
-        let isShiftPressed = false;
-
-        let undoStack = [];
-        let redoStack = [];
-
-        window.addEventListener('keydown', (e) => { if(e.key === 'Shift') isShiftPressed = true; });
-        window.addEventListener('keyup', (e) => { if(e.key === 'Shift') isShiftPressed = false; });
-
-        function saveState() {
-            const snapshot = JSON.stringify(objects);
-            if (undoStack.length === 0 || undoStack[undoStack.length - 1] !== snapshot) {
-                undoStack.push(snapshot);
-                redoStack = [];
-                updateHistoryButtons();
-            }
-        }
-
-        function undo() {
-            if (undoStack.length > 1) {
-                redoStack.push(undoStack.pop());
-                objects = JSON.parse(undoStack[undoStack.length - 1]);
-                rebuildCanvasHTML();
-                updateHistoryButtons();
-            }
-        }
-
-        function redo() {
-            if (redoStack.length > 0) {
-                const next = redoStack.pop();
-                undoStack.push(next);
-                objects = JSON.parse(next);
-                rebuildCanvasHTML();
-                updateHistoryButtons();
-            }
-        }
-
-        function updateHistoryButtons() {
-            document.getElementById('btnUndo').disabled = undoStack.length <= 1;
-            document.getElementById('btnRedo').disabled = redoStack.length === 0;
-        }
-
-        // --- ЛОГИКА ЭКСПОРТА ПРОЕКТА В JSON С ДИНАМИЧЕСКИМ ИМЕНЕМ ---
-        function exportProjectJSON() {
-            let nameInput = document.getElementById('projectNameInput').value.trim();
-            let exportFileDefaultName = (nameInput || 'youtube_perfect_project') + '.json';
-
-            const projectData = {
-                projectName: nameInput || 'youtube_perfect_project',
-                objects: objects,
-                objectCounter: objectCounter,
-                activeId: activeId,
-                themeColor: document.getElementById('themeColorPicker').value
-            };
-
-            const dataStr = JSON.stringify(projectData, null, 2);
-            const dataUri = 'data:application/json;charset=utf-8,'+ encodeURIComponent(dataStr);
-            
-            const linkElement = document.createElement('a');
-            linkElement.setAttribute('href', dataUri);
-            linkElement.setAttribute('download', exportFileDefaultName);
-            linkElement.click();
-        }
-
-        // --- ЛОГИКА ИМПОРТА ПРОЕКТА ИЗ JSON ---
-        function importProjectJSON(input) {
-            if (input.files && input.files[0]) {
-                const file = input.files[0];
-                const reader = new FileReader();
-                reader.onload = function(e) {
-                    try {
-                        const parsed = JSON.parse(e.target.result);
-                        if (parsed.objects && Array.isArray(parsed.objects)) {
-                            objects = parsed.objects;
-                            objectCounter = parsed.objectCounter || objects.length;
-                            activeId = parsed.activeId || null;
-                            
-                            if (parsed.projectName) {
-                                document.getElementById('projectNameInput').value = parsed.projectName;
-                            }
-                            if (parsed.themeColor) {
-                                document.getElementById('themeColorPicker').value = parsed.themeColor;
-                                document.documentElement.style.setProperty('--accent', parsed.themeColor);
-                            }
-                            saveState();
-                            rebuildCanvasHTML();
-                        } else {
-                            alert("Некорректный файл сохранения.");
-                        }
-                    } catch (err) {
-                        alert("Ошибка чтения файла JSON.");
-                    }
-                };
-                reader.readAsText(file);
-                input.value = ''; 
-            }
-        }
-
-        function changeAppTheme(color) {
-            document.documentElement.style.setProperty('--accent', color);
-            rebuildCanvasHTML();
-        }
-
-        function toggleLayerVisibility(id, e) {
-            e.stopPropagation();
-            const curr = objects.find(o => o.id === id);
-            if(curr) { curr.hidden = !curr.hidden; rebuildCanvasHTML(); saveState(); }
-        }
-
-        function toggleLayerLock(id, e) {
-            e.stopPropagation();
-            const curr = objects.find(o => o.id === id);
-            if(curr) { curr.locked = !curr.locked; rebuildCanvasHTML(); saveState(); }
-        }
-
-        function updateLayerName(newName) {
-            const curr = objects.find(o => o.id === activeId);
-            if(curr) {
-                curr.name = newName || "Без названия";
-                const labelNode = document.querySelector(`.layer-item[data-id="${activeId}"] .layer-info`);
-                if(labelNode) labelNode.innerText = curr.name;
-            }
-        }
-
-        function moveLayerZIndex(direction) {
-            const index = objects.findIndex(o => o.id === activeId);
-            if(index === -1 || objects[index].type === 'bg') return;
-
-            if(direction === 'up' && index < objects.length - 1) {
-                let currentZ = objects[index].zIndex;
-                objects[index].zIndex = objects[index+1].zIndex;
-                objects[index+1].zIndex = currentZ;
-            } else if(direction === 'down' && index > 0) {
-                if (objects[index-1].type === 'bg') return; 
-                let currentZ = objects[index].zIndex;
-                objects[index].zIndex = objects[index-1].zIndex;
-                objects[index-1].zIndex = currentZ;
-            }
-            
-            objects.sort((a,b) => a.zIndex - b.zIndex);
-            rebuildCanvasHTML();
-            saveState();
-        }
-
-        function resetProject() {
-            if(confirm("Очистить холст и сбросить все слои?")) {
-                objects = [{ id: 'bg_core', type: 'bg', name: 'Задний фон', src: '', bright: 100, contrast: 100, saturate: 100, zIndex: 1, hidden: false, locked: false }];
-                activeId = null;
-                saveState();
-                rebuildCanvasHTML();
-            }
-        }
-
-        window.addEventListener('DOMContentLoaded', () => {
-            autoScaleWorkspace();
-            window.addEventListener('resize', autoScaleWorkspace);
-            if (objects.length === 0) {
-                objects.push({
-                    id: 'bg_core', type: 'bg', name: 'Задний фон', src: '',
-                    bright: 100, contrast: 100, saturate: 100, zIndex: 1, hidden: false, locked: false
-                });
-            }
-            saveState();
-            rebuildCanvasHTML();
-        });
-
-        function autoScaleWorkspace() {
-            const ws = document.getElementById('workspace');
-            const container = document.getElementById('canvasScaleContainer');
-            scaleCoeff = Math.min((ws.clientWidth - 40) / 853, (ws.clientHeight - 40) / 480);
-            container.style.transform = `scale(${scaleCoeff > 1 ? 1 : scaleCoeff})`;
-        }
-
-        function applyCSSFilters(node, curr) {
-            if(!node) return;
-            let filters = `brightness(${curr.bright}%) contrast(${curr.contrast}%) saturate(${curr.saturate}%)`;
-            if(curr.type !== 'bg') {
-                if(parseInt(curr.glowBlur) > 0) filters += ` drop-shadow(0px 0px ${curr.glowBlur}px ${curr.glowColor})`;
-                if(parseInt(curr.shadowBlur) > 0 || parseInt(curr.shadowOffsetX) !== 0 || parseInt(curr.shadowOffsetY) !== 0) {
-                    filters += ` drop-shadow(${curr.shadowOffsetX}px ${curr.shadowOffsetY}px ${curr.shadowBlur}px ${curr.shadowColor})`;
-                }
-            }
-            node.style.filter = filters;
-        }
-
-        function rebuildCanvasHTML() {
-            const canvas = document.getElementById('canvas');
-            canvas.innerHTML = '';
-
-            const sorted = [...objects].sort((a, b) => a.zIndex - b.zIndex);
-
-            sorted.forEach(data => {
-                const div = document.createElement('div');
-                div.id = data.id;
-                div.className = 'draggable' + (data.type === 'bg' ? ' is-bg-layer' : '');
-                if (activeId === data.id && data.type !== 'bg') div.className += ' active';
-                if (data.hidden) div.className += ' hidden-layer';
-                if (data.locked) div.className += ' locked';
-
-                if (data.type !== 'bg') {
-                    div.style.left = data.left + 'px';
-                    div.style.top = data.top + 'px';
-                    div.style.width = data.width + 'px';
-                    div.style.height = data.height + 'px';
-                    div.style.transform = `rotate(${data.rotate}deg)`;
-                }
-                div.style.zIndex = data.zIndex;
-
-                let contentHtml = '';
-                if (data.type === 'text') {
-                    contentHtml = `<div class="object-text" style="font-family:${data.font}; color:${data.color}; font-size:${data.height}px;">${data.text}</div>`;
-                } else if (data.type === 'img') {
-                    contentHtml = `<img src="${data.src}" class="object-img">`;
-                } else if (data.type === 'bg') {
-                    contentHtml = data.src ? `<img src="${data.src}" class="bg-inside-layer">` : `<div class="bg-inside-layer" style="background:#111;"></div>`;
-                }
-
-                div.innerHTML = data.type === 'bg' ? `<div class="object-content-box">${contentHtml}</div>` : `
-                    <div class="handle-rot"></div>
-                    <div class="resize-handle handle-width"></div>
-                    <div class="resize-handle handle-height"></div>
-                    <div class="resize-handle handle-both"></div>
-                    <div class="object-content-box">${contentHtml}</div>
-                `;
-
-                canvas.appendChild(div);
-                
-                const innerNode = div.querySelector('.object-img, .object-text, .bg-inside-layer');
-                applyCSSFilters(innerNode, data);
-
-                if (data.type !== 'bg') attachMouseInteractions(div, data);
-            });
-
-            rebuildLayersPanel();
-            updateInspectorUI();
-        }
-
-        function attachMouseInteractions(div, data) {
-            if (data.locked) {
-                div.addEventListener('mousedown', (e) => { e.preventDefault(); if(activeId !== data.id) { activeId = data.id; rebuildCanvasHTML(); } });
-                return;
-            }
-
-            const rotHandle = div.querySelector('.handle-rot');
-            const hWidth = div.querySelector('.handle-width');
-            const hHeight = div.querySelector('.handle-height');
-            const hBoth = div.querySelector('.handle-both');
-            const node = div.querySelector('.object-img, .object-text');
-            const canvasNode = document.getElementById('canvas');
-            let startX, startY, startW, startH, ratio;
-
-            div.addEventListener('mousedown', (e) => {
-                if (e.target.classList.contains('resize-handle') || e.target.classList.contains('handle-rot')) return;
-                e.preventDefault();
-                if(activeId !== data.id) { activeId = data.id; rebuildCanvasHTML(); }
-
-                const rect = canvasNode.getBoundingClientRect();
-                
-                let clickOffsetX = (e.clientX - rect.left) / scaleCoeff - data.left;
-                let clickOffsetY = (e.clientY - rect.top) / scaleCoeff - data.top;
-
-                const move = (ev) => {
-                    data.left = (ev.clientX - rect.left) / scaleCoeff - clickOffsetX;
-                    data.top = (ev.clientY - rect.top) / scaleCoeff - clickOffsetY;
-                    div.style.left = data.left + 'px';
-                    div.style.top = data.top + 'px';
-                };
-                const up = () => { window.removeEventListener('mousemove', move); window.removeEventListener('mouseup', up); saveState(); };
-                window.addEventListener('mousemove', move); window.addEventListener('mouseup', up);
-            });
-
-            rotHandle.addEventListener('mousedown', (e) => {
-                e.preventDefault(); e.stopPropagation();
-                const rect = div.getBoundingClientRect();
-                const cx = rect.left + rect.width / 2;
-                const cy = rect.top + rect.height / 2;
-
-                const moveRot = (ev) => {
-                    const rads = Math.atan2(ev.clientX - cx, ev.clientY - cy);
-                    let deg = Math.round(-rads * (180 / Math.PI) + 180);
-                    data.rotate = deg;
-                    div.style.transform = `rotate(${deg}deg)`;
-                    document.getElementById('menuRotateVal').innerText = deg + '°';
-                    document.getElementById('filterRotate').value = deg;
-                };
-                const upRot = () => { window.removeEventListener('mousemove', moveRot); window.removeEventListener('mouseup', upRot); saveState(); };
-                window.addEventListener('mousemove', moveRot); window.addEventListener('mouseup', upRot);
-            });
-
-            function applyLiveSize() {
-                div.style.width = data.width + 'px';
-                div.style.height = data.height + 'px';
-                if(node && data.type === 'text') node.style.fontSize = data.height + 'px';
-            }
-
-            hWidth.addEventListener('mousedown', (e) => {
-                e.preventDefault(); e.stopPropagation();
-                startX = e.clientX; startW = data.width;
-                const move = (ev) => { data.width = Math.max(30, startW + (ev.clientX - startX) / scaleCoeff); applyLiveSize(); };
-                const up = () => { window.removeEventListener('mousemove', move); window.removeEventListener('mouseup', up); saveState(); };
-                window.addEventListener('mousemove', move); window.addEventListener('mouseup', up);
-            });
-
-            hHeight.addEventListener('mousedown', (e) => {
-                e.preventDefault(); e.stopPropagation();
-                startY = e.clientY; startH = data.height;
-                const move = (ev) => { data.height = Math.max(30, startH + (ev.clientY - startY) / scaleCoeff); applyLiveSize(); };
-                const up = () => { window.removeEventListener('mousemove', move); window.removeEventListener('mouseup', up); saveState(); };
-                window.addEventListener('mousemove', move); window.addEventListener('mouseup', up);
-            });
-
-            hBoth.addEventListener('mousedown', (e) => {
-                e.preventDefault(); e.stopPropagation();
-                startX = e.clientX; startY = e.clientY;
-                startW = data.width; startH = data.height;
-                ratio = startW / startH;
-
-                const move = (ev) => {
-                    let deltaX = (ev.clientX - startX) / scaleCoeff;
-                    let deltaY = (ev.clientY - startY) / scaleCoeff;
-
-                    if (isShiftPressed) {
-                        let newWidth = Math.max(30, startW + deltaX);
-                        data.width = newWidth;
-                        data.height = newWidth / ratio;
-                    } else {
-                        data.width = Math.max(30, startW + deltaX);
-                        data.height = Math.max(30, startH + deltaY);
-                    }
-                    applyLiveSize();
-                };
-                const up = () => { window.removeEventListener('mousemove', move); window.removeEventListener('mouseup', up); saveState(); };
-                window.addEventListener('mousemove', move); window.addEventListener('mouseup', up);
-            });
-        }
-
-        function addNewObject(type) {
-            objectCounter++;
-            const maxZ = objects.length > 0 ? Math.max(...objects.map(o => o.zIndex)) : 1;
-            const newObj = {
-                id: 'obj_' + objectCounter, type: type, name: type === 'text' ? 'Текст ' + objectCounter : 'Картинка ' + objectCounter,
-                left: 250, top: 150, width: type==='text'?260:150, height: type==='text'?70:150,
-                rotate: 0, zIndex: maxZ + 1, hidden: false, locked: false,
-                bright: 100, contrast: 100, saturate: 100,
-                glowColor: '#ff0000', glowBlur: 0, 
-                shadowColor: '#000000', shadowBlur: 0, shadowOffsetX: 0, shadowOffsetY: 0,
-                text: 'ТЕКСТ', color: '#ffffff', font: "'Impact', sans-serif"
-            };
-            objects.push(newObj); activeId = newObj.id;
-            saveState(); rebuildCanvasHTML();
-        }
-
-        function uploadImageLayer(input, isBg) {
-            if (input.files && input.files[0]) {
-                const reader = new FileReader();
-                reader.onload = function(e) {
-                    if (isBg) {
-                        const bg = objects.find(o => o.type === 'bg');
-                        bg.src = e.target.result;
-                        activeId = bg.id;
-                        saveState(); rebuildCanvasHTML();
-                    } else {
-                        const img = new Image();
-                        img.onload = function() {
-                            let origW = img.width;
-                            let origH = img.height;
-                            let maxW = 300; 
-                            
-                            if (origW > maxW) {
-                                origH = origH * (maxW / origW);
-                                origW = maxW;
-                            }
-                            
-                            objectCounter++;
-                            const maxZ = objects.length > 0 ? Math.max(...objects.map(o => o.zIndex)) : 1;
-                            const newImg = {
-                                id: 'obj_' + objectCounter, type: 'img', name: 'Картинка ' + objectCounter,
-                                left: 200, top: 100, width: origW, height: origH,
-                                rotate: 0, zIndex: maxZ + 1, hidden: false, locked: false,
-                                bright: 100, contrast: 100, saturate: 100,
-                                glowColor: '#ff0000', glowBlur: 0,
-                                shadowColor: '#000000', shadowBlur: 0, shadowOffsetX: 0, shadowOffsetY: 0,
-                                src: e.target.result
-                            };
-                            objects.push(newImg); activeId = newImg.id;
-                            saveState(); rebuildCanvasHTML();
-                        };
-                        img.src = e.target.result;
-                    }
-                };
-                reader.readAsDataURL(input.files[0]);
-                input.value = '';
-            }
-        }
-
-        function updateRotationValue(val) {
-            const curr = objects.find(o => o.id === activeId);
-            if (!curr || curr.type === 'bg' || curr.locked) return;
-            curr.rotate = parseInt(val);
-            const el = document.getElementById(activeId);
-            if (el) el.style.transform = `rotate(${val}deg)`;
-            document.getElementById('menuRotateVal').innerText = val + '°';
-        }
-
-        function updateFilterProp(prop, val) {
-            const curr = objects.find(o => o.id === activeId);
-            if (!curr || curr.locked) return;
-            curr[prop] = val;
-            
-            if(prop === 'bright') document.getElementById('brightVal').innerText = val + '%';
-            if(prop === 'contrast') document.getElementById('contrastVal').innerText = val + '%';
-            if(prop === 'saturate') document.getElementById('saturateVal').innerText = val + '%';
-            if(prop === 'glowBlur') document.getElementById('glowBlurVal').innerText = val + 'px';
-            if(prop === 'shadowBlur') document.getElementById('shadowBlurVal').innerText = val + 'px';
-            if(prop === 'shadowOffsetX') document.getElementById('shadowXVal').innerText = val + 'px';
-            if(prop === 'shadowOffsetY') document.getElementById('shadowYVal').innerText = val + 'px';
-            
-            const el = document.getElementById(activeId);
-            if(el) {
-                const innerNode = el.querySelector('.object-img, .object-text, .bg-inside-layer');
-                applyCSSFilters(innerNode, curr);
-            }
-        }
-
-        function updateTextProp(prop, val) {
-            const curr = objects.find(o => o.id === activeId);
-            if (!curr || curr.type !== 'text' || curr.locked) return;
-            curr[prop] = val;
-            const el = document.getElementById(activeId);
-            if(el) {
-                const txtNode = el.querySelector('.object-text');
-                if(txtNode) {
-                    if(prop === 'text') txtNode.innerText = val;
-                    if(prop === 'color') txtNode.style.color = val;
-                    if(prop === 'font') txtNode.style.fontFamily = val;
-                }
-            }
-        }
-
-        function updateInspectorUI() {
-            const curr = objects.find(o => o.id === activeId);
-            const insp = document.getElementById('inspector');
-            if (!curr) { insp.style.opacity = "0.4"; insp.style.pointerEvents = "none"; return; }
-
-            insp.style.opacity = curr.locked ? "0.4" : "1";
-            insp.style.pointerEvents = curr.locked ? "none" : "auto";
-            
-            document.getElementById('layerCustomName').value = curr.name || '';
-            document.getElementById('filterBright').value = curr.bright || 100;
-            document.getElementById('brightVal').innerText = (curr.bright || 100) + '%';
-            document.getElementById('filterContrast').value = curr.contrast || 100;
-            document.getElementById('contrastVal').innerText = (curr.contrast || 100) + '%';
-            document.getElementById('filterSaturate').value = curr.saturate || 100;
-            document.getElementById('saturateVal').innerText = (curr.saturate || 100) + '%';
-            
-            const isBg = curr.type === 'bg';
-            document.getElementById('menuRotationControl').style.display = isBg ? 'none' : 'block';
-            document.getElementById('effectsBlock').style.display = isBg ? 'none' : 'block';
-            document.getElementById('layerOrderControls').style.display = isBg ? 'none' : 'block';
-            document.getElementById('aiRemoverBtnBox').style.display = curr.type === 'img' ? 'block' : 'none';
-            document.getElementById('textEditGroup').style.display = curr.type === 'text' ? 'block' : 'none';
-
-            if (!isBg) {
-                document.getElementById('filterRotate').value = curr.rotate || 0;
-                document.getElementById('menuRotateVal').innerText = (curr.rotate || 0) + '°';
-                document.getElementById('glowColor').value = curr.glowColor || '#ff0000';
-                document.getElementById('glowBlur').value = curr.glowBlur || 0;
-                document.getElementById('glowBlurVal').innerText = (curr.glowBlur || 0) + 'px';
-                
-                document.getElementById('shadowColor').value = curr.shadowColor || '#000000';
-                document.getElementById('shadowBlur').value = curr.shadowBlur || 0;
-                document.getElementById('shadowBlurVal').innerText = (curr.shadowBlur || 0) + 'px';
-                document.getElementById('shadowOffsetX').value = curr.shadowOffsetX || 0;
-                document.getElementById('shadowXVal').innerText = (curr.shadowOffsetX || 0) + 'px';
-                document.getElementById('shadowOffsetY').value = curr.shadowOffsetY || 0;
-                document.getElementById('shadowYVal').innerText = (curr.shadowOffsetY || 0) + 'px';
-            }
-            if (curr.type === 'text') {
-                document.getElementById('objTextVal').value = curr.text;
-                document.getElementById('objTextColor').value = curr.color;
-                document.getElementById('objTextFont').value = curr.font;
-            }
-        }
-
-        function rebuildLayersPanel() {
-            const container = document.getElementById('layersListContainer');
-            container.innerHTML = '';
-            const sortedForLayers = [...objects].sort((a, b) => b.zIndex - a.zIndex);
-
-            sortedForLayers.forEach(obj => {
-                const item = document.createElement('div');
-                item.className = 'layer-item' + (activeId === obj.id ? ' active' : '');
-                item.setAttribute('data-id', obj.id);
-                
-                const eyeIcon = obj.hidden ? '👁️‍🗨️' : '👁️';
-                const lockIcon = obj.locked ? '🔒' : '🔓';
-
-                item.innerHTML = `
-                    <button class="layer-btn" onclick="toggleLayerVisibility('${obj.id}', event)" title="Скрыть/Показать">${eyeIcon}</button>
-                    <button class="layer-btn" onclick="toggleLayerLock('${obj.id}', event)" title="Заблокировать">${lockIcon}</button>
-                    <div class="layer-info" onclick="activeId='${obj.id}'; rebuildCanvasHTML();">${obj.name}</div>
-                    ${obj.type !== 'bg' ? `<button style="background:none; border:none; color:#ff4757; cursor:pointer;" onclick="deleteLayer('${obj.id}')">🗑️</button>` : ''}
-                `;
-                container.appendChild(item);
-            });
-        }
-
-        function deleteLayer(id) {
-            objects = objects.filter(o => o.id !== id);
-            if (activeId === id) activeId = null;
-            saveState(); rebuildCanvasHTML();
-        }
-
-        // --- ЧЕСТНЫЙ ЭКСПОРТ КАРТИНКИ С ДИНАМИЧЕСКИМ ИМЕНЕМ В HD РАЗРЕШЕНИИ (1280x720) ---
-        function renderAndDownload() {
-            activeId = null; 
-            rebuildCanvasHTML();
-
-            const renderCanvas = document.createElement('canvas');
-            renderCanvas.width = 1280; 
-            renderCanvas.height = 720;
-            const ctx = renderCanvas.getContext('2d');
-            ctx.imageSmoothingEnabled = true;
-            ctx.imageSmoothingQuality = 'high';
-
-            const sorted = [...objects].sort((a, b) => a.zIndex - b.zIndex);
-            let loadedCount = 0;
-
-            function drawAllLayers() {
-                sorted.forEach(data => {
-                    if (data.hidden) return;
-
-                    ctx.save();
-                    const ratio = 1.5;
-
-                    if (data.type !== 'bg') {
-                        const cx = (data.left + data.width / 2) * ratio;
-                        const cy = (data.top + data.height / 2) * ratio;
-                        ctx.translate(cx, cy);
-                        ctx.rotate((data.rotate * Math.PI) / 180);
-                        ctx.translate(-cx, -cy);
-                    }
-
-                    ctx.filter = `brightness(${data.bright}%) contrast(${data.contrast}%) saturate(${data.saturate}%)`;
-
-                    if (data.type !== 'bg' && (parseInt(data.shadowBlur) > 0 || parseInt(data.shadowOffsetX) !== 0 || parseInt(data.shadowOffsetY) !== 0)) {
-                        ctx.shadowColor = data.shadowColor;
-                        ctx.shadowBlur = data.shadowBlur * ratio;
-                        ctx.shadowOffsetX = data.shadowOffsetX * ratio;
-                        ctx.shadowOffsetY = data.shadowOffsetY * ratio;
-                    }
-
-                    function drawCoreContent() {
-                        if (data.type === 'bg' && data.imgNode) {
-                            ctx.drawImage(data.imgNode, 0, 0, 1280, 720);
-                        } else if (data.type === 'bg') {
-                            ctx.fillStyle = '#111';
-                            ctx.fillRect(0, 0, 1280, 720);
-                        } else if (data.type === 'img' && data.imgNode) {
-                            ctx.drawImage(data.imgNode, data.left * ratio, data.top * ratio, data.width * ratio, data.height * ratio);
-                        } else if (data.type === 'text') {
-                            ctx.font = `900 ${data.height * ratio}px ${data.font}`;
-                            ctx.fillStyle = data.color;
-                            ctx.textBaseline = 'top';
-                            ctx.fillText(data.text, data.left * ratio, data.top * ratio);
-                        }
-                    }
-
-                    drawCoreContent();
-
-                    if (data.type !== 'bg' && parseInt(data.glowBlur) > 0) {
-                        ctx.shadowColor = data.glowColor;
-                        ctx.shadowBlur = data.glowBlur * ratio;
-                        ctx.shadowOffsetX = 0; ctx.shadowOffsetY = 0;
-                        drawCoreContent();
-                    }
-
-                    ctx.restore();
-                });
-
-                // Получаем имя из строки ввода
-                let nameInput = document.getElementById('projectNameInput').value.trim();
-                let imgFileName = (nameInput || 'youtube_perfect_project') + '.png';
-
-                const link = document.createElement('a');
-                link.download = imgFileName;
-                link.href = renderCanvas.toDataURL('image/png', 1.0);
-                link.click();
-            }
-
-            const imageLayers = sorted.filter(o => (o.type === 'img' || o.type === 'bg') && o.src && !o.hidden);
-            if (imageLayers.length === 0) { drawAllLayers(); return; }
-
-            imageLayers.forEach(layer => {
-                const img = new Image();
-                img.crossOrigin = "anonymous";
-                img.onload = () => {
-                    layer.imgNode = img;
-                    loadedCount++;
-                    if (loadedCount === imageLayers.length) drawAllLayers();
-                };
-                img.src = layer.src;
-            });
-        }
-    </script>
+    <div class="spacer"></div>
+
+    <button id="saveBtn" class="btn" title="Сохранить проект в JSON">
+      <span class="ico">💾</span><span>Сохранить</span>
+    </button>
+
+    <label class="btn" title="Открыть проект из JSON">
+      <span class="ico">📂</span><span>Открыть</span>
+      <input type="file" id="loadInput" accept="application/json,.json" hidden>
+    </label>
+
+    <button id="settingsBtn" class="btn icon-btn" title="Настройки темы">
+      <span class="ico">⚙</span>
+    </button>
+
+    <button id="clearBtn" class="btn danger">
+      <span class="ico">🗑</span><span>Очистить</span>
+    </button>
+
+    <button id="downloadBtn" class="btn primary">
+      <span class="ico">⬇</span><span>Скачать 1920×1080</span>
+    </button>
+  </header>
+
+  <!-- ═══════ MAIN ═══════ -->
+  <main>
+
+    <aside class="left">
+      <div class="panel-head">
+        <span>Файлы проекта</span>
+        <span class="badge" id="fileCount">0</span>
+      </div>
+
+      <div class="search">
+        <input id="searchInput" placeholder="Поиск по названию...">
+      </div>
+
+      <div id="fileTree" class="scroll">
+        <div class="empty-hint">
+          <div class="empty-icon">📂</div>
+          <p>Загрузите папку с PNG-файлами</p>
+          <p class="dim">Клик — добавить на холст<br>Перетаскивание — в нужное место</p>
+        </div>
+      </div>
+    </aside>
+
+    <section class="canvas-area" id="canvasArea">
+      <div class="canvas-wrapper" id="canvasWrapper">
+        <canvas id="c"></canvas>
+        <div class="guide guide-v" id="guideV"></div>
+        <div class="guide guide-h" id="guideH"></div>
+      </div>
+      <div class="canvas-info"><span id="canvasInfoText">1920 × 1080</span></div>
+    </section>
+
+    <aside class="right">
+      <div class="tabs">
+        <button class="tab active" data-tab="props">Объект</button>
+        <button class="tab" data-tab="effects">Эффекты</button>
+        <button class="tab" data-tab="layers">Слои</button>
+      </div>
+
+      <!-- ═══ TAB: ОБЪЕКТ ═══ -->
+      <div id="tab-props" class="tab-content scroll">
+
+        <div id="noSelection" class="muted-pad">
+          <div class="empty-icon">✎</div>
+          Объект не выбран<br>
+          <span class="dim">Кликните по элементу на холсте</span>
+        </div>
+
+        <div id="propsPanel" style="display:none">
+
+          <div class="section" id="textSection" style="display:none">
+            <div class="section-title">Текст</div>
+            <div class="field">
+              <label>Шрифт</label>
+              <select id="fontFamily">
+                <option value="Impact">Impact</option>
+                <option value="Arial">Arial</option>
+                <option value="Georgia">Georgia</option>
+                <option value="Courier New">Courier New</option>
+                <option value="Verdana">Verdana</option>
+                <option value="Times New Roman">Times New Roman</option>
+                <option value="Comic Sans MS">Comic Sans MS</option>
+              </select>
+            </div>
+            <div class="row two">
+              <label>Размер</label>
+              <input type="number" id="fontSize" min="8" max="500" step="1" value="120">
+              <label>Цвет</label>
+              <input type="color" id="textColor" value="#ffffff">
+            </div>
+            <div class="btn-row">
+              <button id="boldBtn" title="Жирный"><b>B</b></button>
+              <button id="italicBtn" title="Курсив"><i>I</i></button>
+              <button id="underlineBtn" title="Подчёркнутый"><u>U</u></button>
+              <span class="sep"></span>
+              <button data-align-text="left" title="По левому">⇤</button>
+              <button data-align-text="center" title="По центру">↔</button>
+              <button data-align-text="right" title="По правому">⇥</button>
+            </div>
+          </div>
+
+          <div class="section">
+            <div class="section-title">Позиция и размер</div>
+            <div class="row two">
+              <label>X</label><input type="number" id="posX" step="1">
+              <label>Y</label><input type="number" id="posY" step="1">
+            </div>
+            <div class="row two">
+              <label>Ш</label><input type="number" id="sizeW" step="1">
+              <label>В</label><input type="number" id="sizeH" step="1">
+            </div>
+            <div class="slider-row">
+              <div class="slider-head"><span>Поворот</span><b id="rotVal">0°</b></div>
+              <input type="range" id="rotRange" min="-180" max="180" step="1" value="0">
+            </div>
+            <div class="slider-row">
+              <div class="slider-head"><span>Прозрачность</span><b id="opVal">100%</b></div>
+              <input type="range" id="opRange" min="0" max="100" step="1" value="100">
+            </div>
+          </div>
+
+          <div class="section">
+            <div class="section-title">Выравнивание по холсту</div>
+            <div class="align-grid">
+              <button data-align="left" title="Левый край">⇤</button>
+              <button data-align="center-h" title="По центру X">↔</button>
+              <button data-align="right" title="Правый край">⇥</button>
+              <button data-align="top" title="Верх">⇡</button>
+              <button data-align="center-v" title="По центру Y">↕</button>
+              <button data-align="bottom" title="Низ">⇣</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="hint">
+          <b>Подсказки</b><br>
+          • Delete — удалить<br>
+          • Стрелки — сдвинуть (Shift — ×10)<br>
+          • При перетаскивании — прилипание к краям<br>
+          • Двойной клик — по центру холста
+        </div>
+      </div>
+
+      <!-- ═══ TAB: ЭФФЕКТЫ ═══ -->
+      <div id="tab-effects" class="tab-content scroll" style="display:none">
+
+        <div id="noSelectionFx" class="muted-pad">
+          <div class="empty-icon">✦</div>
+          Объект не выбран
+        </div>
+
+        <div id="fxPanel" style="display:none">
+
+          <div class="section">
+            <div class="section-title">Цветокоррекция</div>
+            <div class="slider-row">
+              <div class="slider-head"><span>Яркость</span><b id="brVal">0</b></div>
+              <input type="range" id="brRange" min="-100" max="100" value="0">
+            </div>
+            <div class="slider-row">
+              <div class="slider-head"><span>Контраст</span><b id="coVal">0</b></div>
+              <input type="range" id="coRange" min="-100" max="100" value="0">
+            </div>
+            <div class="slider-row">
+              <div class="slider-head"><span>Насыщенность</span><b id="saVal">0</b></div>
+              <input type="range" id="saRange" min="-100" max="100" value="0">
+            </div>
+            <div class="slider-row">
+              <div class="slider-head"><span>Оттенок (Hue)</span><b id="huVal">0°</b></div>
+              <input type="range" id="huRange" min="-180" max="180" value="0">
+            </div>
+          </div>
+
+          <div class="section">
+            <div class="section-title">Тонирование</div>
+            <div class="color-row">
+              <input type="color" id="tintColor" value="#e63946">
+              <span class="dim">Цвет тонирования</span>
+            </div>
+            <div class="slider-row">
+              <div class="slider-head"><span>Интенсивность</span><b id="tiVal">0%</b></div>
+              <input type="range" id="tiRange" min="0" max="100" value="0">
+            </div>
+          </div>
+
+          <div class="section">
+            <div class="section-title">
+              <label class="switch-title">
+                <input type="checkbox" id="glowEnabled">
+                <span class="switch"></span>
+                <span>✨ Свет (свечение)</span>
+              </label>
+            </div>
+            <div id="glowPanel" class="fx-block" style="display:none">
+              <div class="color-row">
+                <input type="color" id="glowColor" value="#e63946">
+                <span class="dim">Цвет свечения</span>
+              </div>
+              <div class="slider-row">
+                <div class="slider-head"><span>Размытие</span><b id="glowBlurVal">30</b></div>
+                <input type="range" id="glowBlur" min="0" max="150" value="30">
+              </div>
+              <div class="slider-row">
+                <div class="slider-head"><span>Интенсивность</span><b id="glowAlphaVal">80%</b></div>
+                <input type="range" id="glowAlpha" min="0" max="100" value="80">
+              </div>
+            </div>
+          </div>
+
+          <div class="section">
+            <div class="section-title">
+              <label class="switch-title">
+                <input type="checkbox" id="shadowEnabled">
+                <span class="switch"></span>
+                <span>◐ Тень</span>
+              </label>
+            </div>
+            <div id="shadowPanel" class="fx-block" style="display:none">
+              <div class="color-row">
+                <input type="color" id="shadowColor" value="#000000">
+                <span class="dim">Цвет тени</span>
+              </div>
+              <div class="slider-row">
+                <div class="slider-head"><span>Размытие</span><b id="shadowBlurVal">15</b></div>
+                <input type="range" id="shadowBlur" min="0" max="120" value="15">
+              </div>
+              <div class="slider-row">
+                <div class="slider-head"><span>Смещение X</span><b id="shadowXVal">12</b></div>
+                <input type="range" id="shadowX" min="-200" max="200" value="12">
+              </div>
+              <div class="slider-row">
+                <div class="slider-head"><span>Смещение Y</span><b id="shadowYVal">12</b></div>
+                <input type="range" id="shadowY" min="-200" max="200" value="12">
+              </div>
+              <div class="slider-row">
+                <div class="slider-head"><span>Прозрачность</span><b id="shadowAlphaVal">60%</b></div>
+                <input type="range" id="shadowAlpha" min="0" max="100" value="60">
+              </div>
+            </div>
+          </div>
+
+          <div class="section">
+            <div class="btn-row">
+              <button id="resetFxBtn" class="btn wide">↺ Сбросить все эффекты</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="section">
+          <div class="section-title">Фон холста</div>
+          <div class="color-row">
+            <input type="color" id="bgColor" value="#1a1a1f">
+            <label class="check-row">
+              <input type="checkbox" id="bgTransparent">
+              <span>Прозрачный</span>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <div id="tab-layers" class="tab-content scroll" style="display:none">
+        <div id="layersList"></div>
+      </div>
+    </aside>
+  </main>
+</div>
+
+<!-- ═══════ МОДАЛКА НАСТРОЕК ═══════ -->
+<div class="modal" id="settingsModal">
+  <div class="modal-backdrop" data-close-modal></div>
+  <div class="modal-content">
+    <div class="modal-head">
+      <h2>Настройки темы</h2>
+      <button class="icon-btn" data-close-modal>✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="section">
+        <div class="section-title">Акцентный цвет</div>
+        <div class="color-row">
+          <input type="color" id="accentPicker" value="#e63946">
+          <span class="dim">Главный цвет интерфейса</span>
+        </div>
+        <div class="presets" id="accentPresets">
+          <button data-color="#e63946" style="--c:#e63946"></button>
+          <button data-color="#ff6b35" style="--c:#ff6b35"></button>
+          <button data-color="#f7b801" style="--c:#f7b801"></button>
+          <button data-color="#22c55e" style="--c:#22c55e"></button>
+          <button data-color="#06b6d4" style="--c:#06b6d4"></button>
+          <button data-color="#3b82f6" style="--c:#3b82f6"></button>
+          <button data-color="#8b5cf6" style="--c:#8b5cf6"></button>
+          <button data-color="#ec4899" style="--c:#ec4899"></button>
+        </div>
+      </div>
+      <div class="section">
+        <div class="section-title">Сброс</div>
+        <div class="btn-row">
+          <button id="resetThemeBtn" class="btn wide">↺ Сбросить тему к красной</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/fabric.js/5.3.0/fabric.min.js"></script>
+<script src="script.js"></script>
 </body>
 </html>
